@@ -148,6 +148,32 @@ python infer.py --ckpt weights/disease_foundation.pt --bank weights/prompt_bank.
   (27 заболеваний поджелудочной железы и 9 заболеваний надпочечников). Полный список оригинальной модели из 10 органов
   остался в `prompts/merlin_test.yaml`; его можно передать через `--prompts` и `--organs`.
 
+## Пример запуска
+
+В репозитории есть готовый скрипт [`example_run.sh`](example_run.sh): он проверяет входные файлы, при необходимости
+скачивает веса и банк промптов с Hugging Face, выбирает GPU (или CPU), запускает `infer.py` только для поджелудочной
+железы и надпочечников и показывает первые строки `diseases.csv`.
+
+```bash
+chmod +x example_run.sh
+
+# 1) только КТ: органы сегментируются самой моделью
+./example_run.sh /path/to/ct.nii.gz
+
+# 2) КТ + свои маски органов + свой каталог результатов
+./example_run.sh /path/to/ct.nii.gz /path/to/masks /path/to/results
+
+# 3) явно указать устройство или каталог с весами
+DEVICE=cpu WEIGHTS_DIR=/path/to/weights ./example_run.sh /path/to/ct.nii.gz
+```
+
+- каталог масок (необязательно) должен содержать `pancreas.nii.gz`, `adrenal_gland_left.nii.gz`,
+  `adrenal_gland_right.nii.gz`;
+- результаты по умолчанию пишутся в `results/example/<case_id>/`, основной файл — `diseases.csv`;
+- переменные окружения: `WEIGHTS_DIR` (по умолчанию `./weights`), `DEVICE` (по умолчанию `cuda:0` при наличии GPU,
+  иначе `cpu`), `PYTHON` (по умолчанию `python`);
+- скрипт требует Linux/macOS с bash (в Windows используйте WSL или запустите команду из `infer.py` вручную).
+
 ## Воспроизведение результата на официальном тесте Merlin
 
 Оригинальная модель на официальном тесте Merlin (4 990 КТ, 113 заболеваний, 10 органов) достигает среднего AUROC
