@@ -24,6 +24,11 @@ ORGAN_CHANNELS = ['adrenal_gland_left', 'adrenal_gland_right', 'aorta', 'bladder
                   'kidney_left', 'kidney_right', 'liver', 'lung_left', 'lung_right', 'pancreas',
                   'portal_vein_and_splenic_vein', 'postcava', 'prostate', 'spleen', 'stomach',
                   'superior_mesenteric_artery', 'veins']
+# This fork works with two organs only: the pancreas and the adrenal glands (both sides). The checkpoint still predicts
+# all 26 channels; only these are kept from the segmentation head and scored.
+TARGET_ORGANS = ['adrenal_gland', 'pancreas']
+TARGET_CHANNELS = ['adrenal_gland_left', 'adrenal_gland_right', 'pancreas']
+
 ORGANS25 = ['adrenal_gland_left', 'adrenal_gland_right', 'aorta', 'bladder', 'colon', 'duodenum', 'esophagus', 'femur_left',
             'femur_right', 'gall_bladder', 'heart', 'hepatic_vessel', 'intestine', 'kidney_left', 'kidney_right', 'liver',
             'lung_left', 'lung_right', 'pancreas', 'portal_vein_and_splenic_vein', 'postcava', 'prostate', 'spleen',

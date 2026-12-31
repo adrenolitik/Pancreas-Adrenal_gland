@@ -4,7 +4,7 @@
     curl -sL ARCHIVE_URL | python tools/make_inputs.py --extract_masks - --mask_dir MERLINPLUS   (as reproduce.sh does)
 
 --extract_masks ARCHIVE ('-' = stdin): read one MerlinPlus .tar.gz as a stream and keep only the masks infer.py reads
-(model.ORGAN_CHANNELS) of the requested cases, as MERLINPLUS/<merlin_id>/segmentations/<organ>.nii.gz.
+(model.TARGET_CHANNELS: pancreas and both adrenal glands) of the requested cases, as MERLINPLUS/<merlin_id>/segmentations/<organ>.nii.gz.
 
 MERLIN/merlin_data: <merlin_id>.nii.gz (or .nii), the Stanford AIMI Merlin download.
 MERLINPLUS: <merlin_id>/segmentations/<organ>.nii.gz (the MerlinPlus archives after unzip.sh, or after a filtered tar).
@@ -19,15 +19,14 @@ import sys
 import tarfile
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-NEEDED = ['adrenal_gland_left', 'adrenal_gland_right', 'bladder', 'esophagus', 'gall_bladder', 'kidney_left', 'kidney_right', 'liver',
-          'pancreas', 'prostate', 'spleen', 'stomach']          # masks of the 10 scored organs
+NEEDED = ['adrenal_gland_left', 'adrenal_gland_right', 'pancreas']   # masks of the 2 scored organs (this fork)
 
 
 def extract(archive, wanted, mask_dir):
     """Stream a MerlinPlus .tar.gz and write the masks infer.py reads for the merlin ids in `wanted`."""
     sys.path.insert(0, HERE)
-    from disease_foundation.model import ORGAN_CHANNELS
-    names = {n + '.nii.gz' for n in ORGAN_CHANNELS}
+    from disease_foundation.model import TARGET_CHANNELS
+    names = {n + '.nii.gz' for n in TARGET_CHANNELS}
     stream = sys.stdin.buffer if archive == '-' else open(archive, 'rb')
     kept = 0
     with tarfile.open(fileobj=stream, mode='r|gz') as tar:

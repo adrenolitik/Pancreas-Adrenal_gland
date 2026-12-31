@@ -23,15 +23,23 @@ def _starts(n, step):
 
 
 @torch.no_grad()
-def segment(model, organs, image, device, overlap=0.5, min_piece=0.05):
+def segment(model, organs, image, device, overlap=0.5, min_piece=0.05, all_organs=None):
     """Sliding-window organ masks.
 
     Args:
-        model: DiseaseFoundation; organs: its segmentation channel names (load_model); image: [Z, Y, X] float32 normalized CT, every axis >= 128; overlap: window overlap;
-        min_piece: connected pieces smaller than this fraction of the channel's largest piece are removed.
+        model: DiseaseFoundation; organs: the segmentation channel names to return (load_model); image: [Z, Y, X]
+        float32 normalized CT, every axis >= 128; overlap: window overlap; min_piece: connected pieces smaller than
+        this fraction of the channel's largest piece are removed; all_organs: the full channel list of the
+        segmentation head in its output order (default: organs). Passing a subset of `organs` with all_organs
+        computes and stores only the requested channels.
     Returns:
-        {channel name: [Z, Y, X] bool} for every backbone channel.
+        {channel name: [Z, Y, X] bool} for every requested channel.
     """
+    all_organs = list(all_organs or organs)
+    unknown = [name for name in organs if name not in all_organs]
+    if unknown:
+        raise ValueError(f'segment: channels not in the segmentation head: {unknown}')
+    keep = [all_organs.index(name) for name in organs]
     shape = image.shape
     step = int(WINDOW * (1 - overlap))
     weight = _gaussian(WINDOW).to(device)
@@ -40,7 +48,7 @@ def segment(model, organs, image, device, overlap=0.5, min_piece=0.05):
     norm = torch.zeros(shape, dtype=torch.float32, device=device)
     for z, y, w in itertools.product(*(_starts(n, step) for n in shape)):
         sl = (slice(z, z + WINDOW), slice(y, y + WINDOW), slice(w, w + WINDOW))
-        prob = torch.sigmoid(model.net(x[sl][None, None])['segmentation'][0].float())
+        prob = torch.sigmoid(model.net(x[sl][None, None])['segmentation'][0, keep].float())
         acc[(slice(None),) + sl] += prob * weight
         norm[sl] += weight
     out = {}

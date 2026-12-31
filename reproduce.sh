@@ -26,8 +26,9 @@ done
 mkdir -p "$WORK"; WORK=$(cd "$WORK" && pwd)
 log() { echo "[$(date +%H:%M:%S)] $*"; }
 
-if [ $SUBSET = 1 ]; then CASES=$REPO/data/subset300.txt; NAME=subset; EXPECTED="91.2 ± 1"
-else CASES=$REPO/data/official_test_cases.txt; NAME=full; EXPECTED="89.9 ± 0.3"; fi
+# This fork scores only the pancreas and the adrenal glands (9 + 27 = 36 diseases).
+if [ $SUBSET = 1 ]; then CASES=$REPO/data/subset300.txt; NAME=subset
+else CASES=$REPO/data/official_test_cases.txt; NAME=full; fi
 N=$(wc -l < "$CASES")
 # Data and claims live under --shared DIR when several nodes take part, else under WORK.
 ROOT=${SHARED:-$WORK}; DATA=$ROOT/data; CLAIMS=$ROOT/claims_$NAME; OUT=$ROOT/out_$NAME; ENV=$WORK/venv
@@ -114,7 +115,8 @@ log "inference on GPUs $GPUS with $WORKERS CPU workers each ($N CTs; logs in $WO
 pids=()
 for g in $GPUS; do
   (cd "$REPO" && CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=$g OMP_NUM_THREADS=2 NUMPY_MADVISE_HUGEPAGE=0 \
-     "$ENV/bin/python" infer.py --ckpt "$WEIGHTS" --bank "$BANK" --prompts prompts/merlin_test.yaml \
+     "$ENV/bin/python" infer.py --ckpt "$WEIGHTS" --bank "$BANK" --prompts prompts/pancreas_adrenal.yaml \
+       --organs adrenal_gland pancreas \
        --fits fits/disease_foundation_ensemble.json --list "$LIST" --out "$OUT" --ensemble --workers "$WORKERS" \
        --device cuda:0 --claims "$CLAIMS") > "$WORK/logs/lane_$(hostname -s)_gpu$g.log" 2>&1 &
   pids+=($!)
@@ -129,7 +131,8 @@ done
 
 # ---- 4. Score ------------------------------------------------------------------------------------------------------------
 cd "$REPO"
-"$ENV/bin/python" score.py --pred "$OUT" --labels data/merlin_official_test_labels_prop.csv.gz --prompts prompts/merlin_test.yaml \
-  --variants V4-LR --out "$WORK/score_$NAME" > "$WORK/logs/score.log" 2>&1 || { tail -5 "$WORK/logs/score.log" >&2; exit 1; }
+"$ENV/bin/python" score.py --pred "$OUT" --labels data/merlin_official_test_labels_prop.csv.gz --prompts prompts/pancreas_adrenal.yaml \
+  --organs "adrenal gland" pancreas --variants V4-LR --out "$WORK/score_$NAME" > "$WORK/logs/score.log" 2>&1 \
+  || { tail -5 "$WORK/logs/score.log" >&2; exit 1; }
 AUC=$("$ENV/bin/python" -c "import json; print('%.2f' % (100 * json.load(open('$WORK/score_$NAME/summary.json'))['overall']['V4-LR']))")
-echo; echo "Disease Foundation: $AUC (expected $EXPECTED)"; echo "Per organ: $WORK/score_$NAME/per_organ.csv"
+echo; echo "Disease Foundation (pancreas + adrenal glands): $AUC"; echo "Per organ: $WORK/score_$NAME/per_organ.csv"

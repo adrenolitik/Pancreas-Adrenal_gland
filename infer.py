@@ -3,10 +3,14 @@
     python infer.py --ckpt MODEL.pt --bank prompt_bank.npz --ct CT.nii.gz [--masks MASK_DIR] --out OUT
     python infer.py --ckpt MODEL.pt --bank prompt_bank.npz --list CASES.tsv --out OUT      (many CTs, one model load)
 
+This fork scores two organs only: the pancreas and the adrenal glands (both sides). By default the prompts come from
+prompts/pancreas_adrenal.yaml and only the channels of these organs are segmented and read from --masks.
+
 CASES.tsv: one CT per line, tab-separated: case_id, CT path[, mask directory[, normalisation box: 'crop' (organ box,
 default), 'full' or 'z0,z1,y0,y1,x0,x1']]. MASK_DIR holds one binary NIfTI per
-organ channel, named <channel>.nii.gz (model.ORGAN_CHANNELS, e.g. kidney_left.nii.gz). Without masks the organs are
-segmented by the model (sliding window). Outputs per case in OUT/<case_id>/ (README.md, "Outputs").
+organ channel, named <channel>.nii.gz (model.TARGET_CHANNELS: adrenal_gland_left.nii.gz, adrenal_gland_right.nii.gz,
+pancreas.nii.gz). Without masks the organs are segmented by the model (sliding window). Outputs per case in
+OUT/<case_id>/ (README.md, "Outputs").
 """
 import argparse
 import collections
@@ -24,7 +28,7 @@ import numpy as np
 import torch
 
 from disease_foundation.crops import leaves, organ_crops
-from disease_foundation.model import ORGAN_CHANNELS, keep_region, load_model
+from disease_foundation.model import ORGAN_CHANNELS, TARGET_ORGANS, keep_region, load_model
 from disease_foundation.preprocess import foreground_box, load_ct, mask_paths_from_dir, normalize
 from disease_foundation.prompts import (PromptBank, embed_missing, ensemble, load_diseases, load_fits, organ_prompts,
                                          released_diseases)
@@ -136,8 +140,10 @@ def main():
     ap.add_argument('--ckpt', required=True, help='model checkpoint (training checkpoint with EMA, or exported weights)')
     ap.add_argument('--ema', type=float, default=0.999, help='EMA decay to load when the checkpoint stores averages')
     ap.add_argument('--bank', required=True, help='prompt vector bank (.npz)')
-    ap.add_argument('--prompts', default=f'{HERE}/prompts/merlin_test.yaml', help='prompt YAML (organ -> diseases)')
-    ap.add_argument('--organs', nargs='*', help='organs to score (default: every organ of the YAML)')
+    ap.add_argument('--prompts', default=f'{HERE}/prompts/pancreas_adrenal.yaml',
+                    help='prompt YAML (organ -> diseases); default: pancreas and adrenal glands only')
+    ap.add_argument('--organs', nargs='*',
+                    help='organs to score (default: adrenal_gland and pancreas; both are the two organs of this fork)')
     ap.add_argument('--ct'), ap.add_argument('--masks'), ap.add_argument('--case_id')
     ap.add_argument('--list', help='TSV: case_id, CT path[, mask directory[, normalisation box]] per line (docstring)')
     ap.add_argument('--out', required=True)
@@ -164,7 +170,9 @@ def main():
     torch.backends.cudnn.allow_tf32 = torch.backends.cuda.matmul.allow_tf32 = a.tf32   # default: full fp32, as evaluated
     model, keep_mm, head_organs = load_model(a.ckpt, device, a.ema)
     diseases = load_diseases(a.prompts)
-    organs = a.organs or list(diseases)
+    # this fork is limited to the pancreas and the adrenal glands
+    organs = a.organs or [o for o in TARGET_ORGANS if o in diseases] or list(diseases)
+    seg_channels = [c for o in organs for c in leaves(o) if c in head_organs]
     bank = PromptBank(a.bank)
     prompt_z = {}
     for organ in organs:
@@ -249,7 +257,8 @@ def prepare(case, ct_path, mask_dir, gt_dir, organs, foreground_crop):
     """CPU part of a case: load and resample the CT (and masks); with masks, also normalise and build the crops.
     Returns a dict consumed by run_case."""
     t0 = time.time()
-    hu, masks, info = load_ct(ct_path, mask_paths_from_dir(mask_dir or gt_dir, ORGAN_CHANNELS) if mask_dir or gt_dir else None)
+    channels = [c for o in organs for c in leaves(o) if c in ORGAN_CHANNELS]   # only the requested organs' masks
+    hu, masks, info = load_ct(ct_path, mask_paths_from_dir(mask_dir or gt_dir, channels) if mask_dir or gt_dir else None)
     gt, masks = (masks, {}) if gt_dir else (None, masks)
     p = dict(case=case, hu=hu, masks=masks, gt=gt, info=info, foreground_crop=foreground_crop, load=time.time() - t0)
     if masks:
@@ -280,13 +289,14 @@ def run_case(a, model, keep_mm, head_organs, device, prompt_z, diseases, fits, o
     """GPU part of a case (segmentation when there were no masks, prompt scoring) and its outputs."""
     case, out_dir = p['case'], os.path.join(a.out, p['case'])
     extra = dict(info=p['info'], mask_source='given' if p['masks'] else 'segmented')
+    seg_channels = [c for o in organs for c in leaves(o) if c in head_organs]   # pancreas + both adrenal glands
     sync = lambda: torch.cuda.synchronize() if device.type == 'cuda' else None
     sync()
     t1 = time.time()
     if not p['masks']:                                   # segment the organs on the whole (normalised) CT
         hu = p['hu']
         full, _, pad = normalize(hu, {}, (0, hu.shape[0], 0, hu.shape[1], 0, hu.shape[2]))
-        seg = segment(model, head_organs, full, device)
+        seg = segment(model, seg_channels, full, device, all_organs=head_organs)
         unpad = tuple(slice(b, n - e) for (b, e), n in zip(pad, full.shape))
         masks = {k: m[unpad] for k, m in seg.items()}
         sync()
@@ -300,7 +310,7 @@ def run_case(a, model, keep_mm, head_organs, device, prompt_z, diseases, fits, o
     if a.segment_missing and missing and p['masks']:  # organs with empty / absent masks: the model's own segmentation
         t2 = time.time()
         image, _, _ = normalize(p['hu'], {}, p['box'])
-        seg = segment(model, head_organs, image, device)
+        seg = segment(model, seg_channels, image, device, all_organs=head_organs)
         crops, issues = organ_crops(case, image, {k: seg[k] for o in missing for k in leaves(o) if k in seg}, missing)
         p['crops'] += [dict(c, mask='segmented') for c in crops]
         p['issues'] = [i for i in p['issues'] if i['organ'] not in missing] + issues
