@@ -158,6 +158,12 @@ python infer.py --ckpt weights/disease_foundation.pt --bank weights/prompt_bank.
 скачивает веса и банк промптов с Hugging Face, выбирает GPU (или CPU), запускает `infer.py` только для поджелудочной
 железы и надпочечников и показывает первые строки `diseases.csv`.
 
+![Пример работы example_run.sh](documents/example_run.png)
+
+*Демонстрационный прогон на синтетическом КТ-фантоме (128³, 1 мм) с вручную заданными масками органов: команда
+запуска, вывод `infer.py` и топ заболеваний из `diseases.csv`. Оценки приведены только для примера формата вывода и
+не имеют клинического смысла.*
+
 ```bash
 chmod +x example_run.sh
 
