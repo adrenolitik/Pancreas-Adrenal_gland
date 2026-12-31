@@ -36,6 +36,8 @@ By directly training to detect and localize diseases, key medical tasks, Disease
 
 > Download the model: [![Models](https://img.shields.io/badge/🤗_Models-Hugging_Face-yellow)](https://huggingface.co/AbdomenAtlas/DiseaseFoundation)
 
+**Model page on Hugging Face:** [https://huggingface.co/AbdomenAtlas/DiseaseFoundation](https://huggingface.co/AbdomenAtlas/DiseaseFoundation)
+
 
 ## Highlights
 

@@ -32,7 +32,7 @@
 > - GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) запускает smoke-тесты
 >   [`tests/smoke_test.py`](tests/smoke_test.py) (YAML промптов, выбор 3 каналов сегментации, извлечение масок, синтаксис скриптов).
 >
-> Модель, веса и банк промптов используются оригинальные (Hugging Face: `AbdomenAtlas/DiseaseFoundation`).
+> Модель, веса и банк промптов используются оригинальные: [huggingface.co/AbdomenAtlas/DiseaseFoundation](https://huggingface.co/AbdomenAtlas/DiseaseFoundation).
 
 <p align="center">
   <img src="documents/merlin_auc_113.png" width="100%" alt="Средний AUC для детекции 113 заболеваний на тестовом наборе Merlin"/>
@@ -59,6 +59,8 @@ CLIP модель Disease Foundation напрямую обучается обн�
 фундаментальных VLM ведущих компаний и университетов.
 
 > Скачать модель: [![Models](https://img.shields.io/badge/🤗_Models-Hugging_Face-yellow)](https://huggingface.co/AbdomenAtlas/DiseaseFoundation)
+
+**Страница модели на Hugging Face:** [https://huggingface.co/AbdomenAtlas/DiseaseFoundation](https://huggingface.co/AbdomenAtlas/DiseaseFoundation)
 
 
 ## Ключевые особенности
