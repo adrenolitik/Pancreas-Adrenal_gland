@@ -115,7 +115,7 @@ CLIP модель Disease Foundation напрямую обучается обн�
 Требуются Linux, GPU NVIDIA и Python 3.10.
 
 ```bash
-git clone https://github.com/adrenolitik/DiseaseFoundation && cd DiseaseFoundation
+git clone https://github.com/adrenolitik/pancreas-adrenal && cd pancreas-adrenal
 pip install torch==2.1.0 --index-url https://download.pytorch.org/whl/cu121
 pip install -r requirements.txt
 ```
