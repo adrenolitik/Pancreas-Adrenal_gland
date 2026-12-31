@@ -14,6 +14,8 @@
 
 [![Models](https://img.shields.io/badge/🤗_Models-Hugging_Face-yellow)](https://huggingface.co/AbdomenAtlas/DiseaseFoundation)
 
+[![CI](https://github.com/adrenolitik/Pancreas-Adrenal_gland/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/adrenolitik/Pancreas-Adrenal_gland/actions/workflows/ci.yml)
+
 **Subscribe us: https://groups.google.com/u/2/g/bodymaps**
 
 </div>

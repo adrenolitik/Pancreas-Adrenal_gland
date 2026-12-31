@@ -11,6 +11,8 @@
 
 [![Models](https://img.shields.io/badge/🤗_Models-Hugging_Face-yellow)](https://huggingface.co/AbdomenAtlas/DiseaseFoundation)
 
+[![CI](https://github.com/adrenolitik/Pancreas-Adrenal_gland/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/adrenolitik/Pancreas-Adrenal_gland/actions/workflows/ci.yml)
+
 **Подписка: https://groups.google.com/u/2/g/bodymaps**
 
 </div>
@@ -26,7 +28,9 @@
 > - из каталога масок читаются только маски этих трёх каналов;
 > - `--organs` по умолчанию равен `adrenal_gland pancreas`;
 > - `tools/make_inputs.py` извлекает из архивов MerlinPlus только маски этих органов;
-> - README переведён на русский язык, оригинал сохранён в [README.en.md](README.en.md).
+> - README переведён на русский язык, оригинал сохранён в [README.en.md](README.en.md);
+> - GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) запускает smoke-тесты
+>   [`tests/smoke_test.py`](tests/smoke_test.py) (YAML промптов, выбор 3 каналов сегментации, извлечение масок, синтаксис скриптов).
 >
 > Модель, веса и банк промптов используются оригинальные (Hugging Face: `AbdomenAtlas/DiseaseFoundation`).
 

@@ -1,1 +1,4 @@
 release/ export-ignore
+
+# shell scripts must stay LF on every platform
+*.sh text eol=lf
